@@ -100,9 +100,12 @@ const reelsOf = (d, days) => (d.media || []).filter((m) => m.product === 'REELS'
 const metric = (m, k) => (k === 'views' ? m.insights?.views : k === 'saved' ? m.insights?.saved : m.insights?.total_interactions) ?? null;
 
 function renderTop3(d, ok) {
-  const list = ok ? reelsOf(d, 30).sort((a, b) => (metric(b, 'views') ?? -1) - (metric(a, 'views') ?? -1) || (b.likes ?? 0) - (a.likes ?? 0)).slice(0, 3) : [];
+  const rank = (a, b) => (metric(b, 'views') ?? -1) - (metric(a, 'views') ?? -1) || (b.likes ?? 0) - (a.likes ?? 0);
+  let span = 30;
+  let list = ok ? reelsOf(d, 30).sort(rank).slice(0, 3) : [];
+  if (ok && list.length < 3) { span = 90; list = reelsOf(d, 90).sort(rank).slice(0, 3); } // peu de Reels ce mois-ci : on élargit, en le disant
   replace('#top3',
-    h('p', { class: 'eyebrow', text: 'Top 3 Reels · 30 derniers jours' }),
+    h('p', { class: 'eyebrow', text: span === 30 ? 'Top 3 Reels · 30 derniers jours' : 'Top 3 Reels · 90 derniers jours (moins de 3 Reels ce mois-ci)' }),
     list.length
       ? h('ol', { class: 't3' }, list.map((m, i) => h('li', {},
         h('span', { class: 'rank', text: String(i + 1) }),
